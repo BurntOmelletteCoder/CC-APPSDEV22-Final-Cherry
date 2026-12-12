@@ -1,0 +1,75 @@
+@page "/login"
+@using SmartInventoryWeb.Services
+@inject AuthService Auth
+@inject NavigationManager Navigation
+
+<PageTitle>Login</PageTitle>
+
+<h1 style="color: #22c55e;">Login</h1>
+
+<div style="max-width: 450px; background: #202421;
+            padding: 30px; border-radius: 12px;">
+
+    <label>Email</label>
+
+    <input class="form-control mb-3"
+           type="email" @bind="email" />
+
+    <label>Password</label>
+
+    <input class="form-control mb-3"
+           type="password" @bind="password" />
+
+    <button class="btn btn-success"
+            @onclick="LoginUser" disabled="@loading">
+
+        @(loading ? "Logging in..." : "Login")
+
+    </button>
+
+    <a href="register" class="ms-3"
+       style="color: #22c55e;">
+        Create Account
+    </a>
+
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div class="alert alert-danger mt-3">
+            @message
+        </div>
+    }
+
+</div>
+
+@code {
+    private string email = "";
+    private string password = "";
+    private string message = "";
+    private bool loading = false;
+
+    private async Task LoginUser()
+    {
+        loading = true;
+        message = "";
+
+        try
+        {
+            if (await Auth.Login(email, password))
+            {
+                Navigation.NavigateTo("/");
+            }
+            else
+            {
+                message = "Invalid email or password.";
+            }
+        }
+        catch
+        {
+            message = "Unable to connect to the API.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+}

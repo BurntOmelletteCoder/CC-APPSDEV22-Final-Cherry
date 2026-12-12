@@ -1,0 +1,52 @@
+.page {
+    display: flex;
+    min-height: 100vh;
+    background-color: #101211;
+    color: #f3f4f6;
+}
+
+main {
+    flex: 1;
+    min-width: 0;
+    background-color: #171917;
+}
+
+.sidebar {
+    width: 250px;
+    background-color: #101211;
+    border-right: 1px solid #363c37;
+    min-height: 100vh;
+}
+
+.top-row {
+    background-color: #202421;
+    border-bottom: 1px solid #363c37;
+    height: 65px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 20px;
+}
+
+.top-row ::deep a {
+    color: #22c55e;
+}
+
+.content {
+    padding: 30px;
+}
+
+@media (max-width: 640px) {
+    .page {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+        min-height: auto;
+    }
+
+    .content {
+        padding: 15px;
+    }
+}

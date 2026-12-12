@@ -1,0 +1,26 @@
+# Build files
+**/bin/
+**/obj/
+
+# IDE files
+.vs/
+.vscode/
+
+# Local database
+*.db
+*.db-shm
+*.db-wal
+
+# Private configuration
+**/appsettings.json
+**/appsettings.Development.json
+**/secrets.json
+.env
+.env.*
+
+# Unused frontend
+SmartInventoryUI/
+
+# User files
+*.user
+*.suo

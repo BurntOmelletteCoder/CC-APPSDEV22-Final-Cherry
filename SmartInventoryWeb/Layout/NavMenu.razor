@@ -1,0 +1,108 @@
+﻿@using SmartInventoryWeb.Services
+@inject AuthService Auth
+@inject NavigationManager Navigation
+@implements IDisposable
+
+<div class="top-row ps-3 navbar navbar-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="">
+            Smart Inventory
+        </a>
+
+        <button class="navbar-toggler"
+                @onclick="ToggleNavMenu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+    </div>
+</div>
+
+<div class="@NavMenuCssClass nav-scrollable">
+    <nav class="nav flex-column">
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href=""
+                     Match="NavLinkMatch.All">
+                Dashboard
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="products">
+                Products
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="sales">
+                Sales
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="purchaseorders">
+                Purchase Orders
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="ai">
+                AI Assistant
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3">
+            @if (Auth.IsLoggedIn)
+            {
+                <p style="color: #22c55e; padding: 15px;">
+                    @Auth.FullName (@Auth.Role)
+                </p>
+
+                <button class="btn btn-outline-success w-100"
+                        @onclick="Logout">
+                    Logout
+                </button>
+            }
+            else
+            {
+                <NavLink class="nav-link" href="login">
+                    Login
+                </NavLink>
+            }
+        </div>
+
+    </nav>
+</div>
+
+@code {
+    private bool collapseNavMenu = true;
+
+    private string? NavMenuCssClass =>
+        collapseNavMenu ? "collapse" : null;
+
+    protected override void OnInitialized()
+    {
+        Navigation.LocationChanged += LocationChanged;
+    }
+
+    private void LocationChanged(object? sender,
+        Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void ToggleNavMenu()
+    {
+        collapseNavMenu = !collapseNavMenu;
+    }
+
+    private void Logout()
+    {
+        Auth.Logout();
+        Navigation.NavigateTo("/login");
+    }
+
+    public void Dispose()
+    {
+        Navigation.LocationChanged -= LocationChanged;
+    }
+}

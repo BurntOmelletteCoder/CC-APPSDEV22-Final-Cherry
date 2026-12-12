@@ -1,0 +1,207 @@
+@page "/purchaseorders"
+@using System.Net.Http.Json
+@using SmartInventoryWeb.Services
+@inject HttpClient Http
+@inject AuthService Auth
+@inject IJSRuntime JS
+
+<PageTitle>Purchase Orders</PageTitle>
+
+<h1 style="color: #22c55e;">Purchase Orders</h1>
+
+<p>Review, approve and receive inventory orders.</p>
+
+@if (!Auth.IsLoggedIn)
+{
+    <div class="alert alert-warning">
+        Please <a href="login">log in</a> first.
+    </div>
+}
+else
+{
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div class="alert @(error ? "alert-danger" : "alert-success")">
+            @message
+        </div>
+    }
+
+    @if (loading)
+    {
+        <p>Loading purchase orders...</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-dark table-hover">
+
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Product</th>
+                        <th>Quantity</th>
+                        <th>AI Recommendation</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var order in orders)
+                    {
+                        <tr>
+                            <td>@order.Id</td>
+                            <td>@order.ProductName</td>
+                            <td>@order.Quantity</td>
+                            <td>@order.AiRecommendation</td>
+
+                            <td>
+                                <span class="badge @StatusColor(order.Status)">
+                                    @order.Status
+                                </span>
+                            </td>
+
+                            <td>
+                                @if (Auth.Role == "Manager")
+                                {
+                                    @if (order.Status == "Pending")
+                                    {
+                                        <button class="btn btn-success btn-sm"
+                                                disabled="@processing"
+                                                @onclick='() => UpdateOrder(order.Id, "approve")'>
+                                            Approve
+                                        </button>
+                                    }
+                                    else if (order.Status == "Approved")
+                                    {
+                                        <button class="btn btn-primary btn-sm"
+                                                disabled="@processing"
+                                                @onclick='() => UpdateOrder(order.Id, "receive")'>
+                                            Receive
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <span>Completed</span>
+                                    }
+                                }
+                                else
+                                {
+                                    <span>View Only</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+        </div>
+
+        @if (orders.Count == 0)
+        {
+            <p>No purchase orders found.</p>
+        }
+
+        <a href="ai" class="btn btn-success">
+            Generate AI Purchase Order
+        </a>
+    }
+}
+
+@code {
+    private List<Order> orders = new();
+
+    private bool loading = true;
+    private bool processing = false;
+    private bool error = false;
+
+    private string message = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Auth.IsLoggedIn)
+        {
+            await LoadOrders();
+        }
+    }
+
+    private async Task LoadOrders()
+    {
+        loading = true;
+
+        try
+        {
+            orders = await Http.GetFromJsonAsync<List<Order>>(
+                "api/purchaseorders") ?? new();
+        }
+        catch
+        {
+            error = true;
+            message = "Unable to load purchase orders.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private async Task UpdateOrder(int id, string action)
+    {
+        bool confirmed = await JS.InvokeAsync<bool>(
+            "confirm", $"Are you sure you want to {action} this order?");
+
+        if (!confirmed)
+        {
+            return;
+        }
+
+        processing = true;
+
+        try
+        {
+            var response = await Http.PutAsync(
+                $"api/purchaseorders/{id}/{action}", null);
+
+            error = !response.IsSuccessStatusCode;
+
+            message = error
+                ? "Unable to update purchase order."
+                : "Purchase order updated successfully.";
+
+            if (!error)
+            {
+                await LoadOrders();
+            }
+        }
+        catch
+        {
+            error = true;
+            message = "API connection failed.";
+        }
+        finally
+        {
+            processing = false;
+        }
+    }
+
+    private string StatusColor(string status)
+    {
+        return status switch
+        {
+            "Pending" => "bg-warning text-dark",
+            "Approved" => "bg-primary",
+            "Received" => "bg-success",
+            _ => "bg-secondary"
+        };
+    }
+
+    public class Order
+    {
+        public int Id { get; set; }
+        public int ProductId { get; set; }
+        public string ProductName { get; set; } = "";
+        public int Quantity { get; set; }
+        public string AiRecommendation { get; set; } = "";
+        public string Status { get; set; } = "";
+    }
+}

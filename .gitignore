@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+.vs/
+.vscode/
+*.db
+*.db-shm
+*.db-wal
+**/appsettings.json
+**/appsettings.Development.json
+**/secrets.json
+.env
+.env.*
+SmartInventoryUI/
+*.user
+*.suo

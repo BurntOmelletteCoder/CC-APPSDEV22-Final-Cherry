@@ -1,0 +1,99 @@
+@page "/register"
+@using SmartInventoryWeb.Services
+@inject AuthService Auth
+@inject NavigationManager Navigation
+
+<PageTitle>Register</PageTitle>
+
+<h1 style="color: #22c55e;">Create Account</h1>
+
+<div style="max-width: 450px; background: #202421;
+            padding: 30px; border-radius: 12px;">
+
+    <label>Full Name</label>
+    <input class="form-control mb-3"
+           @bind="fullName" />
+
+    <label>Email</label>
+    <input class="form-control mb-3"
+           type="email" @bind="email" />
+
+    <label>Password</label>
+    <input class="form-control mb-3"
+           type="password" @bind="password" />
+
+    <label>Confirm Password</label>
+    <input class="form-control mb-3"
+           type="password" @bind="confirmPassword" />
+
+    <button class="btn btn-success"
+            @onclick="RegisterUser" disabled="@loading">
+
+        @(loading ? "Creating..." : "Register")
+
+    </button>
+
+    <a href="login" class="ms-3"
+       style="color: #22c55e;">
+        Back to Login
+    </a>
+
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div class="alert alert-danger mt-3">
+            @message
+        </div>
+    }
+
+</div>
+
+@code {
+    private string fullName = "";
+    private string email = "";
+    private string password = "";
+    private string confirmPassword = "";
+    private string message = "";
+    private bool loading = false;
+
+    private async Task RegisterUser()
+    {
+        message = "";
+
+        if (string.IsNullOrWhiteSpace(fullName) ||
+            string.IsNullOrWhiteSpace(email) ||
+            string.IsNullOrWhiteSpace(password))
+        {
+            message = "Please complete all fields.";
+            return;
+        }
+
+        if (password != confirmPassword)
+        {
+            message = "Passwords do not match.";
+            return;
+        }
+
+        loading = true;
+
+        try
+        {
+            if (await Auth.Register(fullName, email,
+                                    password, confirmPassword))
+            {
+                Navigation.NavigateTo("/login");
+            }
+            else
+            {
+                message = "Registration failed. Check your details.";
+            }
+        }
+        catch
+        {
+            message = "Unable to connect to the API.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+}
