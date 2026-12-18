@@ -1,0 +1,142 @@
+@page "/users"
+@using System.Net.Http.Json
+@using SmartInventoryWeb.Services
+@inject HttpClient Http
+@inject AuthService Auth
+@inject IJSRuntime JS
+
+<PageTitle>User Management</PageTitle>
+
+<h1 style="color: #22c55e;">User Management</h1>
+
+<p>Manage employee accounts and permissions.</p>
+
+@if (!Auth.IsLoggedIn || Auth.Role != "Manager")
+{
+    <div class="alert alert-danger">
+        Access denied. Managers only.
+    </div>
+}
+else
+{
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div class="alert @(error ? "alert-danger" : "alert-success")">
+            @message
+        </div>
+    }
+
+    <table class="table table-dark table-hover">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var user in users)
+            {
+                <tr>
+                    <td>@user.FullName</td>
+                    <td>@user.Email</td>
+                    <td>@user.Role</td>
+                    <td>
+                        @if (user.Role == "Staff")
+                        {
+                            <button class="btn btn-success"
+                                    disabled="@loading"
+                                    @onclick="() => Promote(user.Id)">
+                                Promote to Manager
+                            </button>
+                        }
+                        else
+                        {
+                            <span class="text-success">
+                                Manager
+                            </span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<User> users = new();
+    private string message = "";
+    private bool error = false;
+    private bool loading = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Auth.IsLoggedIn && Auth.Role == "Manager")
+        {
+            await LoadUsers();
+        }
+    }
+
+    private async Task LoadUsers()
+    {
+        try
+        {
+            users = await Http.GetFromJsonAsync<List<User>>(
+                "api/users") ?? new();
+        }
+        catch
+        {
+            error = true;
+            message = "Unable to load users.";
+        }
+    }
+
+    private async Task Promote(int id)
+    {
+        bool confirmed = await JS.InvokeAsync<bool>(
+            "confirm", "Promote this user to Manager?");
+
+        if (!confirmed)
+        {
+            return;
+        }
+
+        loading = true;
+
+        try
+        {
+            var response = await Http.PutAsync(
+                $"api/users/{id}/promote", null);
+
+            error = !response.IsSuccessStatusCode;
+
+            message = error
+                ? "Unable to promote user."
+                : "User successfully promoted to Manager!";
+
+            if (!error)
+            {
+                await LoadUsers();
+            }
+        }
+        catch
+        {
+            error = true;
+            message = "Unable to connect to the server.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    public class User
+    {
+        public int Id { get; set; }
+        public string FullName { get; set; } = "";
+        public string Email { get; set; } = "";
+        public string Role { get; set; } = "";
+    }
+}

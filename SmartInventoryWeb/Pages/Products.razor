@@ -63,12 +63,9 @@ else
         </div>
     }
 
-    @if (!string.IsNullOrEmpty(message))
-    {
-        <div class="alert @(error ? "alert-danger" : "alert-success")">
-            @message
-        </div>
-    }
+    <ToastNotification Message="@message"
+                       Error="@error"
+                       OnClose="DismissToast" />
 
     @if (loading)
     {
@@ -295,6 +292,11 @@ else
         {
             saving = false;
         }
+    }
+
+    private void DismissToast()
+    {
+        message = "";
     }
 
     private void ResetForm()
